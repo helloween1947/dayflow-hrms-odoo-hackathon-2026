@@ -1,33 +1,28 @@
-from sqlalchemy import Column, Integer, String, Date, ForeignKey
+from sqlalchemy import Column, Integer, String, Date, DateTime, ForeignKey, UniqueConstraint
+from sqlalchemy.sql import func
 from sqlalchemy.orm import relationship
-from app.database import Base
+from app.models.base import Base
 
 
 class Attendance(Base):
     """
     SQLAlchemy ORM model for the 'attendance' table.
-
-    Relationships:
-        - employee_id → ForeignKey to employees.id
-          This enforces referential integrity: you cannot create an attendance
-          record for an employee that does not exist.
+    Employee daily check-in / check-out records.
     """
     __tablename__ = "attendance"
 
-    id          = Column(Integer, primary_key=True, index=True)
+    id = Column(Integer, primary_key=True, index=True)
+    employee_id = Column(Integer, ForeignKey("employees.id", ondelete="CASCADE"), nullable=False, index=True)
+    attendance_date = Column(Date, nullable=False, index=True)
+    check_in = Column(DateTime(timezone=True), nullable=True)
+    check_out = Column(DateTime(timezone=True), nullable=True)
+    status = Column(String(20), nullable=False)  # 'PRESENT', 'ABSENT', 'HALF_DAY', 'LEAVE'
 
-    # ForeignKey links attendance records to real employees
-    employee_id = Column(
-        Integer,
-        ForeignKey("employees.id", ondelete="CASCADE"),
-        nullable=False,
-        index=True
+    created_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now())
+
+    __table_args__ = (
+        UniqueConstraint("employee_id", "attendance_date", name="uq_employee_attendance_date"),
     )
 
-    date        = Column(Date, nullable=False)
-
-    # status values: "Present", "Absent", "Late", "Half Day"
-    status      = Column(String, nullable=False)
-
-    # ORM relationship: lets you do attendance_record.employee
-    employee    = relationship("Employee", backref="attendance_records")
+    employee = relationship("Employee", back_populates="attendance_records")
