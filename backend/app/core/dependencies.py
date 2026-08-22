@@ -49,6 +49,31 @@ def get_current_user(
     return user
 
 
+oauth2_scheme_optional = OAuth2PasswordBearer(tokenUrl="/api/auth/login", auto_error=False)
+
+
+def get_optional_current_user(
+    db: Session = Depends(get_db),
+    token: Optional[str] = Depends(oauth2_scheme_optional)
+) -> Optional[User]:
+    if not token:
+        return None
+    try:
+        payload = jwt.decode(
+            token,
+            settings.JWT_SECRET_KEY,
+            algorithms=[settings.JWT_ALGORITHM]
+        )
+        user_id_str: str = payload.get("sub")
+        if user_id_str is None:
+            return None
+        user_id = int(user_id_str)
+        user = db.query(User).filter(User.id == user_id).first()
+        return user if user and user.is_active else None
+    except Exception:
+        return None
+
+
 def require_admin(current_user: User = Depends(get_current_user)) -> User:
     """
     FastAPI dependency ensuring the authenticated user has the ADMIN role.
@@ -60,3 +85,4 @@ def require_admin(current_user: User = Depends(get_current_user)) -> User:
             detail="You are not authorized to perform this operation"
         )
     return current_user
+

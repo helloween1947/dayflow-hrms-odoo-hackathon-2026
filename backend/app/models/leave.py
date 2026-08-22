@@ -24,3 +24,12 @@ class LeaveRequest(Base):
     updated_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now())
 
     employee = relationship("Employee", back_populates="leave_requests")
+
+    @property
+    def remarks(self) -> str | None:
+        return self.admin_comment
+
+    @remarks.setter
+    def remarks(self, value: str | None) -> None:
+        self.admin_comment = value
+
