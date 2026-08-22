@@ -1,7 +1,7 @@
 """initial_schema
 
 Revision ID: 001_initial_schema
-Revises: 
+Revises:
 Create Date: 2026-08-22 13:40:00.000000
 
 """

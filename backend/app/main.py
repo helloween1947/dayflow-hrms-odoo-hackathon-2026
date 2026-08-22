@@ -28,18 +28,19 @@ app.add_middleware(
 )
 
 # ──────────────────────────────────────────────────────────────────
-# API Router Aggregation under /api prefix
+# Router Inclusion under /api prefix
 # ──────────────────────────────────────────────────────────────────
-api_router = APIRouter(prefix="/api")
+app.include_router(auth_router, prefix="/api")
+app.include_router(employee_router, prefix="/api")
+app.include_router(attendance_router, prefix="/api")
+app.include_router(leave_router, prefix="/api")
+app.include_router(payroll_router, prefix="/api")
 
-api_router.include_router(auth_router)
-api_router.include_router(employee_router)
-api_router.include_router(attendance_router)
-api_router.include_router(leave_router)
-api_router.include_router(payroll_router)
+# Health Check Router
+health_router = APIRouter(prefix="/api", tags=["Health"])
 
 
-@api_router.get("/health", tags=["Health"])
+@health_router.get("/health")
 def health_check():
     """
     Service health check endpoint.
@@ -47,7 +48,7 @@ def health_check():
     return {"status": "ok"}
 
 
-app.include_router(api_router)
+app.include_router(health_router)
 
 
 # Root redirect / summary

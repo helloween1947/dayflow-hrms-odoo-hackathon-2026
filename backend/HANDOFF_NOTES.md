@@ -1,10 +1,10 @@
 # Dayflow HRMS Backend — Integration Handoff Note
 
-**To:** Person 2 (Employee Module Owner) & Person 4 (Leave Module Owner)  
-**From:** Person 1 (Backend Integration Lead)  
-**Date:** August 22, 2026  
-**Status:** Shared Backend Foundation Complete & Verified  
-**Branch:** `feature/attendance-management`  
+**To:** Person 2 (Employee Module Owner) & Person 4 (Leave Module Owner)
+**From:** Person 1 (Backend Integration Lead)
+**Date:** August 22, 2026
+**Status:** Shared Backend Foundation Complete & Verified
+**Branch:** `feature/attendance-management`
 **Commit:** `b9989aa`
 
 ---
