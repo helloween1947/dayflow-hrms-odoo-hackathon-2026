@@ -3,8 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
-import { Card } from '../components/ui/Card';
-import { Building2, Lock, Mail, AlertCircle } from 'lucide-react';
+import { Building2, AlertCircle, Key, User } from 'lucide-react';
 
 export const LoginPage: React.FC = () => {
   const { login } = useAuth();
@@ -42,16 +41,18 @@ export const LoginPage: React.FC = () => {
   const fillDemoAdmin = () => {
     setEmail('admin@dayflow.com');
     setPassword('Admin@12345');
+    setError(null);
   };
 
   const fillDemoEmployee = () => {
     setEmail('employee@dayflow.com');
     setPassword('Employee@12345');
+    setError(null);
   };
 
   return (
     <div className="min-h-screen bg-slate-950 flex flex-col justify-center items-center p-4 relative overflow-hidden">
-      {/* Subtle Background Glow */}
+      {/* Background Glow */}
       <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-indigo-600/10 rounded-full blur-3xl pointer-events-none" />
 
       <div className="w-full max-w-md space-y-6 relative z-10">
@@ -65,38 +66,38 @@ export const LoginPage: React.FC = () => {
         </div>
 
         {/* Login Form Card */}
-        <Card className="shadow-2xl border-slate-800 bg-slate-900/90 text-slate-100 p-8 backdrop-blur-md">
+        <div className="rounded-2xl border border-slate-200/80 bg-white p-8 shadow-2xl text-slate-900 space-y-6">
           <form onSubmit={handleSubmit} className="space-y-4">
-            <h2 className="text-lg font-bold text-white text-center pb-2 border-b border-slate-800">
+            <h2 className="text-lg font-bold text-slate-900 text-center pb-3 border-b border-slate-100">
               Sign In to Your Account
             </h2>
 
             {error && (
-              <div className="flex items-center gap-2 p-3 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-300 text-xs font-medium">
-                <AlertCircle className="w-4 h-4 shrink-0 text-rose-400" />
+              <div className="flex items-center gap-2 p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">
+                <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
                 <span>{error}</span>
               </div>
             )}
 
-            <div className="space-y-4 pt-2">
+            <div className="space-y-4 pt-1">
               <Input
                 label="Email Address"
                 type="email"
-                placeholder="name@dayflow.com"
+                placeholder="admin@dayflow.com or employee@dayflow.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
-                className="bg-slate-950/60 border-slate-800 text-white placeholder:text-slate-500 focus-visible:ring-indigo-500"
+                className="bg-white border-slate-300 text-slate-900 placeholder:text-slate-400 focus-visible:ring-indigo-600"
               />
 
               <Input
                 label="Password"
                 type="password"
-                placeholder="••••••••"
+                placeholder="Enter password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
-                className="bg-slate-950/60 border-slate-800 text-white placeholder:text-slate-500 focus-visible:ring-indigo-500"
+                className="bg-white border-slate-300 text-slate-900 placeholder:text-slate-400 focus-visible:ring-indigo-600"
               />
             </div>
 
@@ -112,26 +113,37 @@ export const LoginPage: React.FC = () => {
           </form>
 
           {/* Quick Demo Credentials Assistant */}
-          <div className="mt-8 pt-6 border-t border-slate-800 text-center space-y-3">
-            <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Quick Demo Login</p>
+          <div className="pt-4 border-t border-slate-100 space-y-3">
+            <p className="text-xs font-bold text-slate-500 uppercase tracking-wider text-center">
+              Quick One-Click Demo Login
+            </p>
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={fillDemoAdmin}
-                className="p-2 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-300 hover:bg-amber-500/20 text-xs font-medium transition-colors text-center"
+                className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 hover:bg-amber-100 text-xs font-semibold transition-colors flex flex-col items-center gap-1 text-center cursor-pointer"
               >
-                🔑 Admin Credentials
+                <div className="flex items-center gap-1 font-bold text-amber-700">
+                  <Key className="w-3.5 h-3.5" />
+                  <span>HR Admin</span>
+                </div>
+                <span className="text-[10px] text-amber-800 font-normal">admin@dayflow.com</span>
               </button>
+
               <button
                 type="button"
                 onClick={fillDemoEmployee}
-                className="p-2 rounded-lg bg-sky-500/10 border border-sky-500/20 text-sky-300 hover:bg-sky-500/20 text-xs font-medium transition-colors text-center"
+                className="p-2.5 rounded-xl bg-sky-50 border border-sky-200 text-sky-900 hover:bg-sky-100 text-xs font-semibold transition-colors flex flex-col items-center gap-1 text-center cursor-pointer"
               >
-                👤 Employee Credentials
+                <div className="flex items-center gap-1 font-bold text-sky-700">
+                  <User className="w-3.5 h-3.5" />
+                  <span>Employee</span>
+                </div>
+                <span className="text-[10px] text-sky-800 font-normal">employee@dayflow.com</span>
               </button>
             </div>
           </div>
-        </Card>
+        </div>
 
         {/* Register Link */}
         <p className="text-center text-xs text-slate-400">

@@ -3,7 +3,6 @@ import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
-import { Card } from '../components/ui/Card';
 import { Building2, AlertCircle, CheckCircle } from 'lucide-react';
 
 export const RegisterPage: React.FC = () => {
@@ -54,27 +53,27 @@ export const RegisterPage: React.FC = () => {
           <p className="text-xs font-medium text-slate-400">Create a New Account</p>
         </div>
 
-        <Card className="shadow-2xl border-slate-800 bg-slate-900/90 text-slate-100 p-8 backdrop-blur-md">
+        <div className="rounded-2xl border border-slate-200/80 bg-white p-8 shadow-2xl text-slate-900 space-y-6">
           {success ? (
             <div className="text-center py-6 space-y-3">
-              <CheckCircle className="w-12 h-12 text-emerald-400 mx-auto animate-bounce" />
-              <h3 className="text-lg font-bold text-white">Account Created Successfully!</h3>
-              <p className="text-xs text-slate-400">Redirecting to login page...</p>
+              <CheckCircle className="w-12 h-12 text-emerald-500 mx-auto animate-bounce" />
+              <h3 className="text-lg font-bold text-slate-900">Account Created Successfully!</h3>
+              <p className="text-xs text-slate-500">Redirecting to login page...</p>
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
-              <h2 className="text-lg font-bold text-white text-center pb-2 border-b border-slate-800">
+              <h2 className="text-lg font-bold text-slate-900 text-center pb-3 border-b border-slate-100">
                 Employee Registration
               </h2>
 
               {error && (
-                <div className="flex items-center gap-2 p-3 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-300 text-xs font-medium">
-                  <AlertCircle className="w-4 h-4 shrink-0 text-rose-400" />
+                <div className="flex items-center gap-2 p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">
+                  <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
                   <span>{error}</span>
                 </div>
               )}
 
-              <div className="space-y-4 pt-2">
+              <div className="space-y-4 pt-1">
                 <Input
                   label="Full Name"
                   type="text"
@@ -82,7 +81,7 @@ export const RegisterPage: React.FC = () => {
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   required
-                  className="bg-slate-950/60 border-slate-800 text-white placeholder:text-slate-500 focus-visible:ring-indigo-500"
+                  className="bg-white border-slate-300 text-slate-900 placeholder:text-slate-400 focus-visible:ring-indigo-600"
                 />
 
                 <Input
@@ -92,27 +91,27 @@ export const RegisterPage: React.FC = () => {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
-                  className="bg-slate-950/60 border-slate-800 text-white placeholder:text-slate-500 focus-visible:ring-indigo-500"
+                  className="bg-white border-slate-300 text-slate-900 placeholder:text-slate-400 focus-visible:ring-indigo-600"
                 />
 
                 <Input
                   label="Password"
                   type="password"
-                  placeholder="••••••••"
+                  placeholder="Enter password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
-                  className="bg-slate-950/60 border-slate-800 text-white placeholder:text-slate-500 focus-visible:ring-indigo-500"
+                  className="bg-white border-slate-300 text-slate-900 placeholder:text-slate-400 focus-visible:ring-indigo-600"
                 />
 
                 <div className="space-y-1.5">
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600">
                     Account Role
                   </label>
                   <select
                     value={role}
                     onChange={(e) => setRole(e.target.value as any)}
-                    className="flex h-10 w-full rounded-lg border border-slate-800 bg-slate-950/60 px-3 py-2 text-sm text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                    className="flex h-10 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
                   >
                     <option value="EMPLOYEE">Employee</option>
                     <option value="ADMIN">HR Admin</option>
@@ -131,7 +130,7 @@ export const RegisterPage: React.FC = () => {
               </Button>
             </form>
           )}
-        </Card>
+        </div>
 
         <p className="text-center text-xs text-slate-400">
           Already have an account?{' '}
