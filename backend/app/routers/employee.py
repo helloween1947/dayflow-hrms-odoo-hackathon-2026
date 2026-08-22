@@ -6,10 +6,13 @@ from app.database.session import get_db
 from app.models.user import User
 from app.models.employee import Employee
 from app.models.payroll import Payroll
+from app.models.attendance import Attendance
+from app.models.leave import LeaveRequest
 from app.core.security import hash_password
 from app.core.dependencies import get_current_user, require_admin
 from app.schemas.employee import (
-    EmployeeCreate, EmployeeUpdate, EmployeeSelfUpdate, EmployeeResponse
+    EmployeeCreate, EmployeeUpdate, EmployeeSelfUpdate, EmployeeResponse,
+    EmployeeDashboardResponse, DashboardWidgetResponse
 )
 
 router = APIRouter(tags=["Employees"])
@@ -62,6 +65,62 @@ def update_my_employee_profile(
     db.commit()
     db.refresh(emp)
     return emp
+
+
+@router.get("/employees/me/dashboard", response_model=EmployeeDashboardResponse)
+@router.get("/employee/dashboard", response_model=EmployeeDashboardResponse)
+def get_my_employee_dashboard(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Get dynamic dashboard metrics for current employee, calculated from PostgreSQL modules.
+    """
+    emp = db.query(Employee).filter(Employee.user_id == current_user.id).first()
+    if not emp:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Employee profile not found"
+        )
+
+    # 1. Attendance percentage
+    attendances = db.query(Attendance).filter(Attendance.employee_id == emp.id).all()
+    if attendances:
+        present_count = sum(1 for a in attendances if a.status in ("PRESENT", "HALF_DAY"))
+        attendance_pct = round((present_count / len(attendances)) * 100.0, 1)
+    else:
+        attendance_pct = 100.0
+
+    # 2. Leaves count
+    leaves = db.query(LeaveRequest).filter(LeaveRequest.employee_id == emp.id).all()
+    total_leaves_taken = sum(1 for l in leaves if l.status == "APPROVED")
+    pending_leaves = sum(1 for l in leaves if l.status == "PENDING")
+
+    # 3. Payroll net salary
+    payroll = db.query(Payroll).filter(Payroll.employee_id == emp.id).first()
+    net_salary = float(payroll.net_salary) if payroll else 0.00
+
+    # 4. Upcoming holidays
+    upcoming_holidays = [
+        {"name": "Labor Day", "date": "2026-09-07"},
+        {"name": "Thanksgiving", "date": "2026-11-26"},
+        {"name": "Winter Break", "date": "2026-12-25"},
+    ]
+
+    return EmployeeDashboardResponse(
+        employee_id=emp.id,
+        employee_code=emp.employee_code,
+        full_name=emp.full_name,
+        designation=emp.designation,
+        department=emp.department,
+        widgets=DashboardWidgetResponse(
+            total_leaves_taken=total_leaves_taken,
+            pending_leaves=pending_leaves,
+            attendance_percentage=attendance_pct,
+            current_net_salary=net_salary,
+            upcoming_holidays=upcoming_holidays
+        )
+    )
 
 
 # ──────────────────────────────────────────────────────────────────
