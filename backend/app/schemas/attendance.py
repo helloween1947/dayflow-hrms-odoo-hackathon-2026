@@ -14,3 +14,12 @@ class AttendanceResponse(BaseModel):
     updated_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class AttendanceAnalyticsResponse(BaseModel):
+    total_records: int
+    present: int
+    absent: int
+    half_day: int
+    leave: int
+    attendance_percentage: float
