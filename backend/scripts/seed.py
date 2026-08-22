@@ -1,6 +1,8 @@
-import os
+﻿import os
 import sys
 from datetime import date, timedelta
+from typing import Optional
+from sqlalchemy.orm import Session
 
 # Ensure backend root is on sys.path
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
@@ -14,8 +16,12 @@ from app.models.payroll import Payroll
 from app.core.security import hash_password
 
 
-def seed_data():
-    db = SessionLocal()
+def seed_data(db: Optional[Session] = None):
+    own_session = False
+    if db is None:
+        db = SessionLocal()
+        own_session = True
+
     try:
         print("--- Seeding Dayflow HRMS database ---")
 
@@ -173,7 +179,8 @@ def seed_data():
         print(f"[ERROR] Error during seeding: {e}")
         raise e
     finally:
-        db.close()
+        if own_session:
+            db.close()
 
 
 if __name__ == "__main__":

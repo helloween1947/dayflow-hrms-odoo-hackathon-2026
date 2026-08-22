@@ -1,148 +1,238 @@
-import os
-import sys
-import unittest
-from fastapi.testclient import TestClient
-
-# Ensure backend root is on sys.path
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
-
-from app.main import app
-
-client = TestClient(app)
+﻿import pytest
+from app.core.security import create_access_token
 
 
-class TestDayflowHRMSBackend(unittest.TestCase):
+def test_01_health_check(client):
+    res = client.get("/api/health")
+    assert res.status_code == 200
+    assert res.json() == {"status": "ok"}
 
-    @classmethod
-    def setUpClass(cls):
-        # 1. Login as Admin
-        admin_login = client.post("/api/auth/login", json={
-            "email": "admin@dayflow.com",
-            "password": "Admin@12345"
-        })
-        assert admin_login.status_code == 200, f"Admin login failed: {admin_login.text}"
-        data = admin_login.json()
-        cls.admin_token = data["access_token"]
-        cls.admin_headers = {"Authorization": f"Bearer {cls.admin_token}"}
 
-        # 2. Login as Employee
-        emp_login = client.post("/api/auth/login", json={
-            "email": "employee@dayflow.com",
-            "password": "Employee@12345"
-        })
-        assert emp_login.status_code == 200, f"Employee login failed: {emp_login.text}"
-        data = emp_login.json()
-        cls.emp_token = data["access_token"]
-        cls.emp_headers = {"Authorization": f"Bearer {cls.emp_token}"}
+def test_02_auth_me(client):
+    login = client.post("/api/auth/login", json={
+        "email": "employee@dayflow.com",
+        "password": "Employee@12345"
+    })
+    assert login.status_code == 200
+    token = login.json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
 
-    def test_01_health_check(self):
-        res = client.get("/api/health")
-        self.assertEqual(res.status_code, 200)
-        self.assertEqual(res.json(), {"status": "ok"})
+    res = client.get("/api/auth/me", headers=headers)
+    assert res.status_code == 200
+    body = res.json()
+    assert body["email"] == "employee@dayflow.com"
+    assert body["role"] == "EMPLOYEE"
 
-    def test_02_auth_me(self):
-        res = client.get("/api/auth/me", headers=self.emp_headers)
-        self.assertEqual(res.status_code, 200)
-        body = res.json()
-        self.assertEqual(body["email"], "employee@dayflow.com")
-        self.assertEqual(body["role"], "EMPLOYEE")
 
-    def test_03_authorization_restriction(self):
-        # Employee attempts to call admin employee endpoint -> 403 Forbidden
-        res = client.get("/api/admin/employees", headers=self.emp_headers)
-        self.assertEqual(res.status_code, 403)
+def test_03_authorization_restriction(client):
+    login = client.post("/api/auth/login", json={
+        "email": "employee@dayflow.com",
+        "password": "Employee@12345"
+    })
+    assert login.status_code == 200
+    token = login.json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
 
-    def test_04_employee_profile_self_service(self):
-        # Employee GET profile
-        res = client.get("/api/employees/me", headers=self.emp_headers)
-        self.assertEqual(res.status_code, 200)
-        body = res.json()
-        self.assertEqual(body["full_name"], "Rahul Verma")
+    res = client.get("/api/admin/employees", headers=headers)
+    assert res.status_code == 403
 
-        # Employee PATCH profile
-        patch_res = client.patch("/api/employees/me", json={
-            "phone": "+91-9998887770",
-            "address": "Updated Address, Bengaluru"
-        }, headers=self.emp_headers)
-        self.assertEqual(patch_res.status_code, 200)
-        self.assertEqual(patch_res.json()["phone"], "+91-9998887770")
 
-    def test_05_admin_employee_management(self):
-        # Admin list employees
-        res = client.get("/api/admin/employees", headers=self.admin_headers)
-        self.assertEqual(res.status_code, 200)
-        employees = res.json()
-        self.assertGreaterEqual(len(employees), 2)
+def test_04_employee_profile_self_service(client):
+    login = client.post("/api/auth/login", json={
+        "email": "employee@dayflow.com",
+        "password": "Employee@12345"
+    })
+    assert login.status_code == 200
+    token = login.json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
 
-        # Admin get single employee
-        emp_res = client.get("/api/admin/employees/2", headers=self.admin_headers)
-        self.assertEqual(emp_res.status_code, 200)
-        self.assertEqual(emp_res.json()["email"], "employee@dayflow.com")
+    res = client.get("/api/employees/me", headers=headers)
+    assert res.status_code == 200
+    body = res.json()
+    assert body["full_name"] == "Rahul Verma"
 
-    def test_06_attendance_flow(self):
-        # Employee attendance history
-        res = client.get("/api/attendance/me", headers=self.emp_headers)
-        self.assertEqual(res.status_code, 200)
-        records = res.json()
-        self.assertGreaterEqual(len(records), 1)
+    patch_res = client.patch("/api/employees/me", json={
+        "phone": "+91-9998887770",
+        "address": "Updated Address, Bengaluru",
+        "profile_picture_url": "https://example.com/avatar.png"
+    }, headers=headers)
+    assert patch_res.status_code == 200
+    assert patch_res.json()["phone"] == "+91-9998887770"
+    assert patch_res.json()["profile_picture_url"] == "https://example.com/avatar.png"
 
-        # Admin list attendance
-        admin_att = client.get("/api/admin/attendance", headers=self.admin_headers)
-        self.assertEqual(admin_att.status_code, 200)
-        self.assertGreaterEqual(len(admin_att.json()), 1)
 
-    def test_07_leave_flow(self):
-        # Employee get own leaves
-        res = client.get("/api/leaves/me", headers=self.emp_headers)
-        self.assertEqual(res.status_code, 200)
-        leaves = res.json()
-        self.assertGreaterEqual(len(leaves), 1)
+def test_04b_employee_forbidden_fields_rejected(client):
+    login = client.post("/api/auth/login", json={
+        "email": "employee@dayflow.com",
+        "password": "Employee@12345"
+    })
+    assert login.status_code == 200
+    token = login.json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
 
-        # Admin get all leaves
-        admin_leaves = client.get("/api/admin/leaves", headers=self.admin_headers)
-        self.assertEqual(admin_leaves.status_code, 200)
-        all_leaves = admin_leaves.json()
-        self.assertGreaterEqual(len(all_leaves), 1)
+    res = client.patch("/api/employees/me", json={
+        "salary": 999999,
+        "role": "ADMIN",
+        "department": "Executive Board"
+    }, headers=headers)
+    assert res.status_code == 422
 
-        # Find pending leave to decide
-        pending = next((l for l in all_leaves if l["status"] == "PENDING"), None)
-        if pending:
-            dec_res = client.patch(
-                f"/api/admin/leaves/{pending['id']}/decision",
-                json={"status": "APPROVED", "admin_comment": "Approved in automated test"},
-                headers=self.admin_headers
-            )
-            self.assertEqual(dec_res.status_code, 200)
-            self.assertEqual(dec_res.json()["status"], "APPROVED")
 
-    def test_08_payroll_flow(self):
-        # Employee get own payroll
-        res = client.get("/api/payroll/me", headers=self.emp_headers)
-        self.assertEqual(res.status_code, 200)
-        p = res.json()
-        self.assertEqual(float(p["basic_salary"]), 50000.0)
+def test_04c_employee_dashboard_dynamic_metrics(client):
+    login = client.post("/api/auth/login", json={
+        "email": "employee@dayflow.com",
+        "password": "Employee@12345"
+    })
+    assert login.status_code == 200
+    token = login.json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
 
-        # Admin update employee payroll
-        up_res = client.put(
-            "/api/admin/payroll/2",
-            json={"basic_salary": 60000.00, "allowances": 15000.00, "deductions": 5000.00},
-            headers=self.admin_headers
+    res = client.get("/api/employees/me/dashboard", headers=headers)
+    assert res.status_code == 200
+    data = res.json()
+    assert data["full_name"] == "Rahul Verma"
+    assert "widgets" in data
+    widgets = data["widgets"]
+    assert "attendance_percentage" in widgets
+    assert "current_net_salary" in widgets
+    assert "total_leaves_taken" in widgets
+    assert "upcoming_holidays" in widgets
+
+    res_alias = client.get("/api/employee/dashboard", headers=headers)
+    assert res_alias.status_code == 200
+
+
+def test_05_admin_employee_management(client):
+    admin_login = client.post("/api/auth/login", json={
+        "email": "admin@dayflow.com",
+        "password": "Admin@12345"
+    })
+    assert admin_login.status_code == 200
+    admin_token = admin_login.json()["access_token"]
+    admin_headers = {"Authorization": f"Bearer {admin_token}"}
+
+    res = client.get("/api/admin/employees", headers=admin_headers)
+    assert res.status_code == 200
+    employees = res.json()
+    assert len(employees) >= 2
+
+    search_res = client.get("/api/admin/employees?search=Rahul", headers=admin_headers)
+    assert search_res.status_code == 200
+    assert len(search_res.json()) >= 1
+
+    dept_res = client.get("/api/admin/employees?department=Engineering", headers=admin_headers)
+    assert dept_res.status_code == 200
+
+    emp_res = client.get("/api/admin/employees/2", headers=admin_headers)
+    assert emp_res.status_code == 200
+    assert emp_res.json()["email"] == "employee@dayflow.com"
+
+    up_emp = client.put("/api/admin/employees/2", json={
+        "designation": "Lead Engineer",
+        "department": "Engineering"
+    }, headers=admin_headers)
+    assert up_emp.status_code == 200
+    assert up_emp.json()["designation"] == "Lead Engineer"
+
+
+def test_06_attendance_flow(client):
+    login = client.post("/api/auth/login", json={
+        "email": "employee@dayflow.com",
+        "password": "Employee@12345"
+    })
+    token = login.json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+
+    res = client.get("/api/attendance/me", headers=headers)
+    assert res.status_code == 200
+    records = res.json()
+    assert len(records) >= 1
+
+    admin_login = client.post("/api/auth/login", json={
+        "email": "admin@dayflow.com",
+        "password": "Admin@12345"
+    })
+    admin_token = admin_login.json()["access_token"]
+    admin_headers = {"Authorization": f"Bearer {admin_token}"}
+
+    admin_att = client.get("/api/admin/attendance", headers=admin_headers)
+    assert admin_att.status_code == 200
+    assert len(admin_att.json()) >= 1
+
+
+def test_07_leave_flow(client):
+    login = client.post("/api/auth/login", json={
+        "email": "employee@dayflow.com",
+        "password": "Employee@12345"
+    })
+    token = login.json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+
+    res = client.get("/api/leaves/me", headers=headers)
+    assert res.status_code == 200
+    leaves = res.json()
+    assert len(leaves) >= 1
+
+    admin_login = client.post("/api/auth/login", json={
+        "email": "admin@dayflow.com",
+        "password": "Admin@12345"
+    })
+    admin_token = admin_login.json()["access_token"]
+    admin_headers = {"Authorization": f"Bearer {admin_token}"}
+
+    admin_leaves = client.get("/api/admin/leaves", headers=admin_headers)
+    assert admin_leaves.status_code == 200
+    all_leaves = admin_leaves.json()
+    assert len(all_leaves) >= 1
+
+    pending = next((l for l in all_leaves if l["status"] == "PENDING"), None)
+    if pending:
+        dec_res = client.patch(
+            f"/api/admin/leaves/{pending['id']}/decision",
+            json={"status": "APPROVED", "admin_comment": "Approved in automated test"},
+            headers=admin_headers
         )
-        self.assertEqual(up_res.status_code, 200)
-        body = up_res.json()
-        self.assertEqual(float(body["net_salary"]), 70000.0)  # 60k + 15k - 5k = 70k
-
-    def test_09_public_registration(self):
-        reg_res = client.post("/api/auth/register", json={
-            "full_name": "Test Candidate",
-            "email": "candidate@dayflow.com",
-            "password": "Password@123"
-        })
-        self.assertEqual(reg_res.status_code, 201)
-        data = reg_res.json()
-        self.assertEqual(data["email"], "candidate@dayflow.com")
-        self.assertEqual(data["role"], "EMPLOYEE")
+        assert dec_res.status_code == 200
+        assert dec_res.json()["status"] == "APPROVED"
 
 
-if __name__ == "__main__":
-    unittest.main()
+def test_08_payroll_flow(client):
+    login = client.post("/api/auth/login", json={
+        "email": "employee@dayflow.com",
+        "password": "Employee@12345"
+    })
+    token = login.json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+
+    res = client.get("/api/payroll/me", headers=headers)
+    assert res.status_code == 200
+    p = res.json()
+    assert float(p["basic_salary"]) == 50000.0
+
+    admin_login = client.post("/api/auth/login", json={
+        "email": "admin@dayflow.com",
+        "password": "Admin@12345"
+    })
+    admin_token = admin_login.json()["access_token"]
+    admin_headers = {"Authorization": f"Bearer {admin_token}"}
+
+    up_res = client.put(
+        "/api/admin/payroll/2",
+        json={"basic_salary": 60000.00, "allowances": 15000.00, "deductions": 5000.00},
+        headers=admin_headers
+    )
+    assert up_res.status_code == 200
+    body = up_res.json()
+    assert float(body["net_salary"]) == 70000.0
+
+
+def test_09_public_registration(client):
+    reg_res = client.post("/api/auth/register", json={
+        "full_name": "Test Candidate",
+        "email": "candidate@dayflow.com",
+        "password": "Password@123"
+    })
+    assert reg_res.status_code == 201
+    data = reg_res.json()
+    assert data["email"] == "candidate@dayflow.com"
+    assert data["role"] == "EMPLOYEE"
